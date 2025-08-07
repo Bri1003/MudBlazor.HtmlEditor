@@ -12,9 +12,15 @@ Divider.blotName = 'hr';
 Divider.tagName = 'hr';
 Quill.register(Divider, true);
 
+var blotFormatter = {};
 try {
     Quill.register('modules/blotFormatter', QuillBlotFormatter.default);
-} catch { }    
+    blotFormatter = {
+        blotFormatter: {}
+    };
+} catch (e) {
+    console.warn("Tizzani.MudBlazor.HtmlEditor: quill-blot-formatter.min.js is not loaded. Image resizing will not be available. For more information, see https://github.com/Fandom-OSS/quill-blot-formatter");
+}
 
 export function createQuillInterop(dotNetRef, editorRef, toolbarRef, placeholder) {
     var quill = new Quill(editorRef, {
@@ -22,12 +28,21 @@ export function createQuillInterop(dotNetRef, editorRef, toolbarRef, placeholder
             toolbar: {
                 container: toolbarRef
             },
-            blotFormatter: {}
+            ...blotFormatter
         },
         placeholder: placeholder,
         theme: 'snow'
     });
     return new MudQuillInterop(dotNetRef, quill, editorRef, toolbarRef);
+}
+
+function debounce(func, delay) {
+    let timeout;
+    return function (...args) {
+        const context = this;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(context, args), delay);
+    };
 }
 
 export class MudQuillInterop {
@@ -38,7 +53,7 @@ export class MudQuillInterop {
      */
     constructor(dotNetRef, quill, editorRef, toolbarRef) {
         quill.getModule('toolbar').addHandler('hr', this.insertDividerHandler);
-        quill.on('text-change', this.textChangedHandler);
+        quill.on('text-change', debounce(this.textChangedHandler, 500));
         this.dotNetRef = dotNetRef;
         this.quill = quill;
         this.editorRef = editorRef;
@@ -54,7 +69,10 @@ export class MudQuillInterop {
     };
 
     setHtml = (html) => {
-        this.quill.root.innerHTML = html;
+        const currentHtml = this.getHtml();
+        if (currentHtml !== html) {
+            this.quill.pasteHTML(html);
+        }
     }
 
     insertDividerHandler = () => {
@@ -72,7 +90,8 @@ export class MudQuillInterop {
      * @param {any} source
      */
     textChangedHandler = (delta, oldDelta, source) => {
-        this.dotNetRef.invokeMethodAsync('HandleHtmlContentChanged', this.getHtml());
-        this.dotNetRef.invokeMethodAsync('HandleTextContentChanged', this.getText());
+        if (source === 'user') {
+            this.dotNetRef.invokeMethodAsync('HandleHtmlContentChanged', this.getHtml());
+        }
     };
 }

@@ -4,11 +4,11 @@
     <MudButton Color="Color.Primary" OnClick="SaveChanges" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" Variant="Variant.Filled">Save Changes</MudButton>
 </MudStack>
 
-<MudHtmlEditor @ref="_editor" @bind-Html="@_html" />
+<MudHtmlEditor @ref="_editor" @bind-Value="@_value" />
 
 @code {
     private MudHtmlEditor _editor = default!;
-    private string _html = "";
+    private string _value = "";
 
     [Parameter]
     public string InitialHtml { get; set; } = "";
@@ -21,7 +21,7 @@
 
     protected override void OnParametersSet()
     {
-        _html = InitialHtml;
+        _value = InitialHtml;
     }
 
     private async Task Reset()
@@ -31,6 +31,6 @@
 
     private async Task SaveChanges()
     {
-        await OnSave.InvokeAsync(_html);
+        await OnSave.InvokeAsync(_value);
     }
 }
